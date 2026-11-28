@@ -1,0 +1,424 @@
+<?xml version="1.0"?>
+
+<!--
+    Esse arquivo e o WSDL, que e o "contrato" do meu servico.
+    Nele eu digo quais operacoes o servico tem, o que cada uma recebe,
+    o que cada uma devolve e onde o servidor esta.
+
+    Operacoes do servico WashTEC:
+    1. consultarCliente           -> consulta um cliente pelo CPF
+    2. listarAgendamentos         -> lista todos os agendamentos (tela adminAgendamentos)
+    3. atualizarStatusAgendamento -> confirma ou cancela um agendamento
+    4. relatorioGeral             -> totais, pedidos por status e por pagamento (tela adminRelatorio)
+    5. relatorioPedidos           -> lista de pedidos com historico, por pagina (tela adminRelatorio)
+    6. listarClientes             -> lista os clientes para escolher no novo pedido (tela novoPedido)
+    7. cadastrarPedido            -> grava um pedido novo (tela novoPedido)
+    8. listarPedidosAtivos        -> pedidos que ainda nao foram entregues (tela gerenciarPedidos)
+    9. atualizarStatusPedido      -> muda o status de um pedido (telas gerenciarPedidos e adminRelatorio)
+   10. login                      -> confere e-mail e senha (usado pelo WEB e pelo APP)
+   11. cadastrarCliente           -> cadastra um cliente novo (usado pelo WEB e pelo APP)
+   12. criarAgendamento           -> grava um agendamento (usado pelo APP, na sincronizacao do SQLite)
+   13. excluirPedido              -> apaga um pedido (tela adminRelatorio)
+   14. minhasRoupas               -> pedidos do cliente que ainda nao foram entregues (APP: Minhas Roupas)
+   15. historicoCliente           -> pedidos do cliente que ja foram entregues (APP: Historico)
+   16. meusAgendamentos           -> os 3 agendamentos mais recentes do cliente (APP: Home)
+   17. pedidosFinalizados         -> pedidos prontos esperando entrega (APP: Home e Agendamento)
+   18. editarPerfil               -> altera os dados do cliente (APP: Perfil)
+
+    Da operacao 2 em diante, o "resultado" e um texto em JSON,
+    porque o servico precisa devolver listas e varios dados de uma vez.
+-->
+
+<!--
+    definitions e a tag principal, todo o WSDL fica dentro dela.
+    Aqui eu declaro os namespaces que vou usar:
+    xsd  = os tipos de dados (string, float...)
+    tns  = o namespace do meu proprio servico
+    soap = as tags do SOAP
+-->
+<definitions
+    xmlns="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="http://localhost/WashtecFinal_v55/soap_clientes/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    targetNamespace="http://localhost/WashtecFinal_v55/soap_clientes/">
+
+    <!-- ===================== MESSAGES ===================== -->
+    <!-- Request = o que eu mando para o servico -->
+    <!-- Response = o que o servico me devolve -->
+
+    <!-- 1. consultarCliente: mando o CPF e recebo os dados do cliente -->
+    <message name="ConsultarClienteRequest">
+        <part name="cpf" type="xsd:string"/>
+    </message>
+    <message name="ConsultarClienteResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 2. listarAgendamentos: nao preciso mandar nada -->
+    <message name="ListarAgendamentosRequest"/>
+    <message name="ListarAgendamentosResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 3. atualizarStatusAgendamento: mando o agendamento e o status novo -->
+    <message name="AtualizarStatusAgendamentoRequest">
+        <part name="id_agendamento" type="xsd:string"/>
+        <part name="status_novo" type="xsd:string"/>
+    </message>
+    <message name="AtualizarStatusAgendamentoResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 4. relatorioGeral: nao preciso mandar nada -->
+    <message name="RelatorioGeralRequest"/>
+    <message name="RelatorioGeralResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 5. relatorioPedidos: mando o numero da pagina -->
+    <message name="RelatorioPedidosRequest">
+        <part name="pagina" type="xsd:string"/>
+    </message>
+    <message name="RelatorioPedidosResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 6. listarClientes: nao preciso mandar nada -->
+    <message name="ListarClientesRequest"/>
+    <message name="ListarClientesResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 7. cadastrarPedido: mando todos os dados do pedido e da peca -->
+    <message name="CadastrarPedidoRequest">
+        <part name="id_cliente" type="xsd:string"/>
+        <part name="id_funcionario" type="xsd:string"/>
+        <part name="tipoServico" type="xsd:string"/>
+        <part name="tipoPeca" type="xsd:string"/>
+        <part name="tamanho" type="xsd:string"/>
+        <part name="Pcor" type="xsd:string"/>
+        <part name="Scor" type="xsd:string"/>
+        <part name="observacoes" type="xsd:string"/>
+    </message>
+    <message name="CadastrarPedidoResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 8. listarPedidosAtivos: nao preciso mandar nada -->
+    <message name="ListarPedidosAtivosRequest"/>
+    <message name="ListarPedidosAtivosResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 9. atualizarStatusPedido: mando o pedido, o status novo, quem mudou e o pagamento -->
+    <message name="AtualizarStatusPedidoRequest">
+        <part name="id_pedido" type="xsd:string"/>
+        <part name="status_novo" type="xsd:string"/>
+        <part name="id_funcionario" type="xsd:string"/>
+        <part name="status_pagamento" type="xsd:string"/>
+    </message>
+    <message name="AtualizarStatusPedidoResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 10. login: mando o e-mail e a senha -->
+    <message name="LoginRequest">
+        <part name="email" type="xsd:string"/>
+        <part name="senha" type="xsd:string"/>
+    </message>
+    <message name="LoginResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 11. cadastrarCliente: mando os dados do cliente novo -->
+    <message name="CadastrarClienteRequest">
+        <part name="nome" type="xsd:string"/>
+        <part name="email" type="xsd:string"/>
+        <part name="senha" type="xsd:string"/>
+        <part name="telefone" type="xsd:string"/>
+        <part name="cpf" type="xsd:string"/>
+        <part name="cidade" type="xsd:string"/>
+        <part name="quer_entrega" type="xsd:string"/>
+    </message>
+    <message name="CadastrarClienteResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 12. criarAgendamento: mando os dados do agendamento -->
+    <message name="CriarAgendamentoRequest">
+        <part name="idusuarios" type="xsd:string"/>
+        <part name="tipo_agendamento" type="xsd:string"/>
+        <part name="data_agendamento" type="xsd:string"/>
+        <part name="hora_agendamento" type="xsd:string"/>
+        <part name="observacoes" type="xsd:string"/>
+        <part name="idpedido" type="xsd:string"/>
+    </message>
+    <message name="CriarAgendamentoResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 13. excluirPedido: mando o numero do pedido -->
+    <message name="ExcluirPedidoRequest">
+        <part name="id_pedido" type="xsd:string"/>
+    </message>
+    <message name="ExcluirPedidoResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 14 a 17: mando so o id do usuario logado no app -->
+    <message name="MinhasRoupasRequest">
+        <part name="idusuarios" type="xsd:string"/>
+    </message>
+    <message name="MinhasRoupasResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <message name="HistoricoClienteRequest">
+        <part name="idusuarios" type="xsd:string"/>
+    </message>
+    <message name="HistoricoClienteResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <message name="MeusAgendamentosRequest">
+        <part name="idusuarios" type="xsd:string"/>
+    </message>
+    <message name="MeusAgendamentosResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <message name="PedidosFinalizadosRequest">
+        <part name="idusuarios" type="xsd:string"/>
+    </message>
+    <message name="PedidosFinalizadosResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- 18. editarPerfil: mando o usuario e os dados novos -->
+    <message name="EditarPerfilRequest">
+        <part name="idusuarios" type="xsd:string"/>
+        <part name="nome" type="xsd:string"/>
+        <part name="telefone" type="xsd:string"/>
+        <part name="email" type="xsd:string"/>
+        <part name="senha" type="xsd:string"/>
+        <part name="quer_entrega" type="xsd:string"/>
+    </message>
+    <message name="EditarPerfilResponse">
+        <part name="resultado" type="xsd:string"/>
+    </message>
+
+    <!-- ===================== PORTTYPE ===================== -->
+    <!-- aqui eu digo quais operacoes o servico tem -->
+    <!-- cada operation tem o mesmo nome da funcao no server.php -->
+    <!-- input = message de entrada, output = message de saida -->
+    <portType name="ClienteService">
+        <operation name="consultarCliente">
+            <input message="tns:ConsultarClienteRequest"/>
+            <output message="tns:ConsultarClienteResponse"/>
+        </operation>
+        <operation name="listarAgendamentos">
+            <input message="tns:ListarAgendamentosRequest"/>
+            <output message="tns:ListarAgendamentosResponse"/>
+        </operation>
+        <operation name="atualizarStatusAgendamento">
+            <input message="tns:AtualizarStatusAgendamentoRequest"/>
+            <output message="tns:AtualizarStatusAgendamentoResponse"/>
+        </operation>
+        <operation name="relatorioGeral">
+            <input message="tns:RelatorioGeralRequest"/>
+            <output message="tns:RelatorioGeralResponse"/>
+        </operation>
+        <operation name="relatorioPedidos">
+            <input message="tns:RelatorioPedidosRequest"/>
+            <output message="tns:RelatorioPedidosResponse"/>
+        </operation>
+        <operation name="listarClientes">
+            <input message="tns:ListarClientesRequest"/>
+            <output message="tns:ListarClientesResponse"/>
+        </operation>
+        <operation name="cadastrarPedido">
+            <input message="tns:CadastrarPedidoRequest"/>
+            <output message="tns:CadastrarPedidoResponse"/>
+        </operation>
+        <operation name="listarPedidosAtivos">
+            <input message="tns:ListarPedidosAtivosRequest"/>
+            <output message="tns:ListarPedidosAtivosResponse"/>
+        </operation>
+        <operation name="atualizarStatusPedido">
+            <input message="tns:AtualizarStatusPedidoRequest"/>
+            <output message="tns:AtualizarStatusPedidoResponse"/>
+        </operation>
+        <operation name="login">
+            <input message="tns:LoginRequest"/>
+            <output message="tns:LoginResponse"/>
+        </operation>
+        <operation name="cadastrarCliente">
+            <input message="tns:CadastrarClienteRequest"/>
+            <output message="tns:CadastrarClienteResponse"/>
+        </operation>
+        <operation name="criarAgendamento">
+            <input message="tns:CriarAgendamentoRequest"/>
+            <output message="tns:CriarAgendamentoResponse"/>
+        </operation>
+        <operation name="excluirPedido">
+            <input message="tns:ExcluirPedidoRequest"/>
+            <output message="tns:ExcluirPedidoResponse"/>
+        </operation>
+        <operation name="minhasRoupas">
+            <input message="tns:MinhasRoupasRequest"/>
+            <output message="tns:MinhasRoupasResponse"/>
+        </operation>
+        <operation name="historicoCliente">
+            <input message="tns:HistoricoClienteRequest"/>
+            <output message="tns:HistoricoClienteResponse"/>
+        </operation>
+        <operation name="meusAgendamentos">
+            <input message="tns:MeusAgendamentosRequest"/>
+            <output message="tns:MeusAgendamentosResponse"/>
+        </operation>
+        <operation name="pedidosFinalizados">
+            <input message="tns:PedidosFinalizadosRequest"/>
+            <output message="tns:PedidosFinalizadosResponse"/>
+        </operation>
+        <operation name="editarPerfil">
+            <input message="tns:EditarPerfilRequest"/>
+            <output message="tns:EditarPerfilResponse"/>
+        </operation>
+    </portType>
+
+    <!-- ===================== BINDING ===================== -->
+    <!-- aqui eu digo COMO as operacoes vao ser chamadas -->
+    <!-- style="rpc" porque e uma chamada de funcao -->
+    <!-- transport diz que a comunicacao e por HTTP -->
+    <!-- use="encoded" e o jeito que os dados vao no XML da mensagem -->
+    <!-- toda operacao segue o mesmo modelo, so muda o nome -->
+    <binding name="ClienteServiceBinding" type="tns:ClienteService">
+        <soap:binding
+            style="rpc"
+            transport="http://schemas.xmlsoap.org/soap/http"/>
+
+        <operation name="consultarCliente">
+            <soap:operation soapAction="consultarCliente"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="listarAgendamentos">
+            <soap:operation soapAction="listarAgendamentos"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="atualizarStatusAgendamento">
+            <soap:operation soapAction="atualizarStatusAgendamento"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="relatorioGeral">
+            <soap:operation soapAction="relatorioGeral"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="relatorioPedidos">
+            <soap:operation soapAction="relatorioPedidos"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="listarClientes">
+            <soap:operation soapAction="listarClientes"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="cadastrarPedido">
+            <soap:operation soapAction="cadastrarPedido"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="listarPedidosAtivos">
+            <soap:operation soapAction="listarPedidosAtivos"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="atualizarStatusPedido">
+            <soap:operation soapAction="atualizarStatusPedido"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="login">
+            <soap:operation soapAction="login"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="cadastrarCliente">
+            <soap:operation soapAction="cadastrarCliente"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="criarAgendamento">
+            <soap:operation soapAction="criarAgendamento"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="excluirPedido">
+            <soap:operation soapAction="excluirPedido"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="minhasRoupas">
+            <soap:operation soapAction="minhasRoupas"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="historicoCliente">
+            <soap:operation soapAction="historicoCliente"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="meusAgendamentos">
+            <soap:operation soapAction="meusAgendamentos"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="pedidosFinalizados">
+            <soap:operation soapAction="pedidosFinalizados"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+
+        <operation name="editarPerfil">
+            <soap:operation soapAction="editarPerfil"/>
+            <input><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+            <output><soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+        </operation>
+    </binding>
+
+    <!-- ===================== SERVICE ===================== -->
+    <!-- aqui eu digo ONDE o servico esta -->
+    <!-- location e o endereco do meu server.php no WAMP -->
+    <service name="ClienteServiceService">
+        <port
+            name="ClienteServicePort"
+            binding="tns:ClienteServiceBinding">
+
+            <soap:address
+                location="http://localhost/WashtecFinal_v55/soap_clientes/server.php"/>
+
+        </port>
+    </service>
+
+</definitions>
